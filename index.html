@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6fcde0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Diary">
+<title>My Diary</title>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<style>
+  :root {
+    --bg: #f6f1ea;
+    --paper: #fffdf9;
+    --ink: #2f2a25;
+    --muted: #8a8076;
+    --line: #e6ddd2;
+    --accent: #c2674a;
+    --accent-soft: #f6e3dc;
+    --accent-ink: #9c4a31;
+    --ok: #4f8a5b;
+    --danger: #b53b3b;
+    --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 6px 24px rgba(60, 40, 20, .07);
+    --serif: "Georgia", "Iowan Old Style", "Palatino Linotype", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 var(--sans);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .5; }
+  [hidden] { display: none !important; }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    border-radius: 999px;
+    padding: 9px 16px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:active { background: #fff; border-color: #d6cabb; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:active { background: var(--accent-ink); border-color: var(--accent-ink); }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.danger { color: var(--danger); }
+  .btn.big { padding: 13px 24px; font-size: 16px; }
+  .icon-btn {
+    border: none; background: none; width: 42px; height: 42px; border-radius: 50%;
+    font-size: 20px; color: var(--ink); display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:active { background: var(--accent-soft); }
+
+  /* ---------- Start screens ---------- */
+  .screen {
+    min-height: 100vh; min-height: 100dvh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: var(--paper);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 34px 26px;
+    max-width: 480px; width: 100%;
+    text-align: center;
+  }
+  .card h1 { font-family: var(--serif); font-weight: normal; font-size: 30px; margin: 8px 0 6px; }
+  .card p { color: var(--muted); margin: 8px 0; }
+  .card .hint {
+    margin-top: 22px; padding: 12px 14px;
+    background: var(--bg); border-radius: 10px;
+    font-size: 13.5px; color: var(--muted); text-align: left;
+  }
+  .card .hint b { color: var(--ink); font-weight: 600; }
+  .logo { font-size: 44px; line-height: 1; }
+  .card .actions { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .spinner {
+    width: 28px; height: 28px; margin: 18px auto 4px; border-radius: 50%;
+    border: 3px solid var(--line); border-top-color: var(--accent);
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* folder chooser */
+  .card.folder-card { text-align: left; padding: 26px 20px; }
+  .card.folder-card h1 { text-align: center; font-size: 26px; }
+  .card.folder-card > p { text-align: center; }
+  .fp-bar { display: flex; align-items: center; gap: 6px; margin-top: 16px; }
+  .fp-path { font-size: 13.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .fp-list {
+    margin-top: 8px; border: 1px solid var(--line); border-radius: 12px;
+    max-height: 46vh; overflow-y: auto; background: #fff;
+  }
+  .fp-row {
+    display: flex; width: 100%; align-items: center; gap: 10px;
+    border: none; border-bottom: 1px solid var(--line); background: none;
+    padding: 13px 14px; text-align: left; font-size: 15px;
+  }
+  .fp-row:last-child { border-bottom: none; }
+  .fp-row:active { background: var(--accent-soft); }
+  .fp-row .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fp-row .chev { color: var(--muted); }
+  .fp-empty { padding: 16px; color: var(--muted); font-size: 14px; text-align: center; }
+  .fp-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+
+  /* ---------- App layout (phone first) ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top));
+    background: rgba(246, 241, 234, .94);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar h1 { font-family: var(--serif); font-weight: normal; font-size: 21px; margin: 0; }
+
+  aside {
+    position: fixed; inset: 0; z-index: 40;
+    background: #fbf7f1;
+    display: flex; flex-direction: column;
+    transform: translateX(-100%); transition: transform .25s ease;
+    padding-top: env(safe-area-inset-top);
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  .app.list-open aside { transform: none; }
+  .brand {
+    padding: 12px 12px 6px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .brand h1 { font-family: var(--serif); font-weight: normal; font-size: 24px; margin: 0; }
+  .brand .desk-only { display: none; }
+  .folder {
+    margin: 0 20px 6px;
+    font-size: 13px; color: var(--muted);
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .folder span.name { overflow: hidden; text-overflow: ellipsis; }
+  .folder button {
+    border: none; background: none; padding: 4px 0;
+    color: var(--accent-ink); text-decoration: underline; font-size: 13px;
+  }
+
+  /* calendar */
+  .cal { padding: 8px 16px 4px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .cal-head .month { font-family: var(--serif); font-size: 18px; }
+  .cal-head button {
+    border: none; background: none; width: 40px; height: 40px; border-radius: 50%;
+    font-size: 20px; color: var(--muted);
+  }
+  .cal-head button:active { background: var(--accent-soft); color: var(--accent-ink); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; max-width: 420px; margin: 0 auto; }
+  .cal-grid .dow { font-size: 11px; color: var(--muted); padding: 4px 0; text-transform: uppercase; letter-spacing: .04em; }
+  .day {
+    position: relative;
+    border: none; background: none;
+    aspect-ratio: 1 / 1; border-radius: 50%;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .day:active { background: var(--accent-soft); }
+  .day.other { color: #c4bab0; }
+  .day.today { font-weight: 700; color: var(--accent-ink); }
+  .day.has::after {
+    content: ""; position: absolute; bottom: 4px; left: 50%;
+    width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%;
+    background: var(--accent);
+  }
+  .day.selected { background: var(--accent); color: #fff; }
+  .day.selected::after { background: #fff; }
+  .cal-foot { display: flex; gap: 8px; justify-content: center; padding: 8px 0 4px; align-items: center; }
+  .cal-foot input[type=date] {
+    font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 12px; background: var(--paper); color: var(--ink);
+  }
+
+  /* entry list */
+  .list-head { padding: 12px 20px 6px; display: flex; flex-direction: column; gap: 8px; }
+  .list-head .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; display: flex; justify-content: space-between; }
+  .search {
+    width: 100%; font: inherit; font-size: 16px;
+    border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px;
+    background: var(--paper); color: var(--ink); outline: none;
+    -webkit-appearance: none; appearance: none;
+  }
+  .search:focus { border-color: var(--accent); }
+  .entries { padding: 0 10px calc(20px + env(safe-area-inset-bottom)); }
+  .entry-item {
+    display: block; width: 100%; text-align: left;
+    border: none; background: none; border-radius: 10px;
+    padding: 11px 10px;
+  }
+  .entry-item:active { background: var(--accent-soft); }
+  .entry-item.active { background: #efe5da; }
+  .entry-item .d { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  .entry-item .t { font-weight: 600; margin: 1px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entry-item .s { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .empty-list { color: var(--muted); font-size: 13.5px; padding: 10px; text-align: center; }
+
+  /* reconnect bar */
+  .reconnect {
+    position: sticky; top: 55px; z-index: 15;
+    margin: 10px 12px 0; padding: 10px 12px;
+    background: #fff4e0; border: 1px solid #ecd3a5; border-radius: 12px;
+    display: flex; align-items: center; gap: 10px; font-size: 14px;
+  }
+  .reconnect span { flex: 1; }
+
+  /* editor */
+  .page {
+    margin: 12px 12px calc(28px + env(safe-area-inset-bottom)); padding: 22px 18px 24px;
+    background: var(--paper); border-radius: 18px; box-shadow: var(--shadow);
+    position: relative;
+  }
+  .page-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .date-line { font-family: var(--serif); font-size: 24px; line-height: 1.2; margin: 0; font-weight: normal; }
+  .date-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .day-nav { display: flex; gap: 6px; flex-shrink: 0; }
+  .day-nav button {
+    border: 1px solid var(--line); background: var(--paper);
+    width: 38px; height: 38px; border-radius: 50%; color: var(--muted); font-size: 17px;
+  }
+  .day-nav button:active { background: var(--accent-soft); color: var(--accent-ink); }
+  .title-input {
+    width: 100%; border: none; outline: none; background: transparent;
+    font: 600 20px/1.3 var(--sans); color: var(--ink);
+    margin: 18px 0 6px; padding: 4px 0; border-bottom: 1px dashed transparent; border-radius: 0;
+  }
+  .title-input:focus { border-bottom-color: var(--line); }
+  .title-input::placeholder, .text-input::placeholder { color: #bdb3a8; }
+  .text-input {
+    width: 100%; border: none; outline: none; background: transparent; resize: none;
+    font: 17px/1.75 var(--serif); color: var(--ink);
+    min-height: 200px; padding: 4px 0; overflow: hidden; border-radius: 0;
+  }
+  .photos-head { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .photos-head .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; }
+  .photo {
+    position: relative; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden;
+    background: #efe7dd; border: none; padding: 0;
+  }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo .broken, .photo .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; font-size: 11.5px; color: var(--muted); text-align: center; word-break: break-all; }
+  .photo .remove {
+    position: absolute; top: 5px; right: 5px;
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: rgba(30, 20, 10, .6); color: #fff; font-size: 17px; line-height: 1;
+  }
+  .page-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; gap: 10px; flex-wrap: wrap; }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: #cfc5ba; flex-shrink: 0; }
+  .status.saved .dot { background: var(--ok); }
+  .status.saving .dot { background: #d8a64a; }
+  .status.error, .status.waiting { color: var(--danger); }
+  .status.error .dot, .status.waiting .dot { background: var(--danger); }
+
+  /* lightbox */
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(20, 14, 8, .94); z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: pan-y;
+  }
+  .lightbox img { max-width: 96vw; max-height: 84vh; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  .lightbox .lb-btn {
+    position: absolute; border: none; background: rgba(255,255,255,.14); color: #fff;
+    width: 46px; height: 46px; border-radius: 50%; font-size: 22px;
+  }
+  .lightbox .lb-close { top: max(14px, env(safe-area-inset-top)); right: 14px; }
+  .lightbox .lb-prev { left: 10px; top: 50%; margin-top: -23px; }
+  .lightbox .lb-next { right: 10px; top: 50%; margin-top: -23px; }
+  .lightbox .lb-count { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; color: #d8cfc5; font-size: 13px; }
+
+  /* toast */
+  .toast {
+    position: fixed; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 14px; z-index: 60; box-shadow: var(--shadow);
+    max-width: calc(100vw - 32px); text-align: center;
+  }
+
+  /* ---------- Bigger screens: same layout as the computer version ---------- */
+  @media (min-width: 821px) {
+    body { height: 100vh; }
+    .app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+    .topbar, .brand .phone-only { display: none; }
+    .brand .desk-only { display: inline-flex; }
+    aside {
+      position: static; transform: none; transition: none;
+      border-right: 1px solid var(--line); padding-top: 0;
+      min-height: 0; overflow-y: auto;
+    }
+    main { overflow-y: auto; min-height: 0; }
+    .reconnect { top: 10px; max-width: 760px; margin: 14px auto 0; }
+    .page { max-width: 760px; margin: 28px auto 60px; padding: 34px 40px 40px; }
+    .date-line { font-size: 28px; }
+    .photos { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .photo .remove { opacity: 0; transition: opacity .15s; }
+    .photo:hover .remove, .photo:focus-within .remove { opacity: 1; }
+  }
+
+  /* ---------- Underwater background ---------- */
+  html, body { background: #1d6f99; }
+  .sea {
+    position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    background: linear-gradient(180deg, #6fcde0 0%, #3aa0c4 22%, #1d6f99 52%, #0f4a75 78%, #0a3354 100%);
+  }
+  .sea .rays {
+    position: absolute; top: -20%; left: -30%; width: 160%; height: 95%;
+    background: repeating-linear-gradient(100deg,
+      rgba(255,255,255,0) 0px, rgba(255,255,255,0) 50px,
+      rgba(255,255,255,.13) 80px, rgba(255,255,255,0) 120px,
+      rgba(255,255,255,0) 170px, rgba(255,255,255,.08) 190px, rgba(255,255,255,0) 215px);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 40%, transparent 85%);
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 40%, transparent 85%);
+    filter: blur(5px);
+    transform-origin: 50% 0;
+    animation: sea-sway 16s ease-in-out infinite alternate;
+  }
+  .sea .shimmer {
+    position: absolute; top: -10%; left: -10%; width: 120%; height: 55%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018 0.035' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.4 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+    background-size: 360px 360px;
+    opacity: .28;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+    animation: sea-drift 30s linear infinite;
+  }
+  .sea .bubbles span {
+    position: absolute; bottom: -40px; left: var(--x);
+    width: var(--s); height: var(--s); border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.9) 0 12%, rgba(255,255,255,.22) 30%, rgba(255,255,255,.06) 62%, rgba(255,255,255,.18) 100%);
+    border: 1px solid rgba(255,255,255,.35);
+    animation: sea-rise var(--d) linear infinite;
+    animation-delay: var(--w);
+    opacity: .75;
+  }
+  @keyframes sea-sway { from { transform: rotate(-4deg) translateX(-2%); } to { transform: rotate(4deg) translateX(2%); } }
+  @keyframes sea-drift { from { background-position: 0 0; } to { background-position: 360px 120px; } }
+  @keyframes sea-rise {
+    0%   { transform: translate(0, 0); }
+    25%  { transform: translate(8px, -28vh); }
+    50%  { transform: translate(-6px, -56vh); }
+    75%  { transform: translate(7px, -84vh); }
+    100% { transform: translate(0, -115vh); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sea .rays, .sea .shimmer, .sea .bubbles span { animation: none; }
+    .sea .bubbles { display: none; }
+  }
+
+  aside {
+    background: rgba(251, 247, 241, .94);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .topbar { background: rgba(255, 253, 249, .86); border-bottom-color: rgba(255,255,255,.5); }
+  @media (min-width: 821px) {
+    aside { background: rgba(251, 247, 241, .86); border-right-color: rgba(255,255,255,.4); }
+  }
+</style>
+</head>
+<body>
+<div class="sea" aria-hidden="true">
+  <div class="rays"></div>
+  <div class="shimmer"></div>
+  <div class="bubbles">
+    <span style="--x:6%;--s:9px;--d:17s;--w:-3s"></span>
+    <span style="--x:14%;--s:5px;--d:12s;--w:-9s"></span>
+    <span style="--x:23%;--s:14px;--d:22s;--w:-14s"></span>
+    <span style="--x:31%;--s:6px;--d:14s;--w:-1s"></span>
+    <span style="--x:42%;--s:10px;--d:19s;--w:-11s"></span>
+    <span style="--x:53%;--s:4px;--d:11s;--w:-6s"></span>
+    <span style="--x:61%;--s:12px;--d:21s;--w:-17s"></span>
+    <span style="--x:70%;--s:7px;--d:15s;--w:-4s"></span>
+    <span style="--x:79%;--s:16px;--d:24s;--w:-20s"></span>
+    <span style="--x:86%;--s:5px;--d:13s;--w:-8s"></span>
+    <span style="--x:93%;--s:9px;--d:18s;--w:-12s"></span>
+    <span style="--x:48%;--s:6px;--d:16s;--w:-15s"></span>
+  </div>
+</div>
+
+<!-- Not set up yet (no Google client ID in the file) -->
+<div class="screen" id="screen-setup" hidden>
+  <div class="card">
+    <div class="logo">📔</div>
+    <h1>My Diary</h1>
+    <p>This diary page isn't connected to Google yet.</p>
+    <div class="hint">Whoever set up the diary needs to paste the <b>Google client ID</b> into this file and put it online. The setup guide explains how, step by step.</div>
+  </div>
+</div>
+
+<!-- Loading -->
+<div class="screen" id="screen-loading">
+  <div class="card">
+    <div class="logo">📔</div>
+    <h1>My Diary</h1>
+    <div class="spinner"></div>
+    <p id="loading-text">Opening…</p>
+  </div>
+</div>
+
+<!-- Problem reaching Google -->
+<div class="screen" id="screen-error" hidden>
+  <div class="card">
+    <div class="logo">📔</div>
+    <h1>My Diary</h1>
+    <p id="error-text">Couldn't reach Google. Check your internet connection.</p>
+    <div class="actions">
+      <button class="btn primary big" id="btn-retry">Try again</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sign in -->
+<div class="screen" id="screen-signin" hidden>
+  <div class="card">
+    <div class="logo">📔</div>
+    <h1 id="signin-title">My Diary</h1>
+    <p id="signin-text">Your entries and photos are kept in your Google Drive.</p>
+    <div class="actions">
+      <button class="btn primary big" id="btn-signin">Sign in with Google</button>
+    </div>
+    <div class="hint" id="signin-hint">The first time, Google may say <b>“Google hasn't verified this app”</b>. That's expected for a private diary: tap <b>Continue</b>, then tick the box to let it <b>see and edit your Google Drive files</b>.</div>
+  </div>
+</div>
+
+<!-- Choose the diary folder in Drive -->
+<div class="screen" id="screen-folder" hidden>
+  <div class="card folder-card">
+    <h1>Choose your diary folder</h1>
+    <p>Pick the same Drive folder you use on the computer, like <b>My Drive › Diary</b>.</p>
+    <div class="fp-bar">
+      <button class="icon-btn" id="fp-back" aria-label="Back">‹</button>
+      <div class="fp-path" id="fp-path">My Drive</div>
+    </div>
+    <div class="fp-list" id="fp-list"></div>
+    <div class="fp-actions">
+      <button class="btn primary big" id="fp-use">Use this folder</button>
+      <button class="btn" id="fp-new">＋ New folder here</button>
+      <button class="btn ghost" id="fp-cancel" hidden>Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main app -->
+<div class="app" id="screen-app" hidden>
+  <header class="topbar">
+    <button class="icon-btn" id="btn-open-list" aria-label="Calendar and entries">☰</button>
+    <h1>My Diary</h1>
+    <button class="icon-btn" id="btn-refresh" aria-label="Reload entries from Drive">↻</button>
+  </header>
+
+  <aside id="sidebar">
+    <div class="brand">
+      <h1>My Diary</h1>
+      <button class="btn ghost desk-only" id="btn-refresh2" title="Reload entries from Drive">↻</button>
+      <button class="icon-btn phone-only" id="btn-close-list" aria-label="Close">✕</button>
+    </div>
+    <div class="folder">📁 <span class="name" id="folder-name"></span> · <button id="btn-change">change</button></div>
+
+    <div class="cal">
+      <div class="cal-head">
+        <button id="cal-prev" aria-label="Previous month">‹</button>
+        <div class="month" id="cal-month"></div>
+        <button id="cal-next" aria-label="Next month">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-foot">
+        <button class="btn" id="btn-today">Today</button>
+        <input type="date" id="jump-date" aria-label="Go to date">
+      </div>
+    </div>
+
+    <div class="list-head">
+      <div class="label"><span>Entries</span><span id="entry-count"></span></div>
+      <input class="search" id="search" type="search" placeholder="Search your diary…">
+    </div>
+    <div class="entries" id="entry-list"></div>
+  </aside>
+
+  <main>
+    <div class="reconnect" id="reconnect" hidden>
+      <span>Google sign-in timed out. Your writing is kept on this phone until you reconnect.</span>
+      <button class="btn primary" id="btn-reconnect">Reconnect</button>
+    </div>
+    <div class="page" id="page">
+      <div class="page-top">
+        <div>
+          <h2 class="date-line" id="date-line"></h2>
+          <div class="date-sub" id="date-sub"></div>
+        </div>
+        <div class="day-nav">
+          <button id="day-prev" aria-label="Previous day">‹</button>
+          <button id="day-next" aria-label="Next day">›</button>
+        </div>
+      </div>
+
+      <input class="title-input" id="title" placeholder="Title (optional)" maxlength="200" enterkeyhint="next">
+      <textarea class="text-input" id="text" placeholder="Dear diary…"></textarea>
+
+      <div class="photos-head">
+        <span class="label">Photos</span>
+        <button class="btn" id="btn-add-photo">＋ Add photos</button>
+      </div>
+      <div class="photos" id="photos"></div>
+      <input type="file" id="file-input" accept="image/*" multiple hidden>
+
+      <div class="page-foot">
+        <div class="status" id="status"><span class="dot"></span><span id="status-text">Nothing written yet</span></div>
+        <button class="btn danger" id="btn-delete" hidden>Delete this entry</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <img id="lb-img" alt="">
+  <button class="lb-btn lb-close" id="lb-close" aria-label="Close">✕</button>
+  <button class="lb-btn lb-prev" id="lb-prev" aria-label="Previous photo">‹</button>
+  <button class="lb-btn lb-next" id="lb-next" aria-label="Next photo">›</button>
+  <div class="lb-count" id="lb-count"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =====================================================================
+  //  SETUP: paste the Google OAuth client ID between the quotes below.
+  //  (The setup guide explains where to get it.)
+  // =====================================================================
+  const GOOGLE_CLIENT_ID = 'PASTE-YOUR-CLIENT-ID-HERE.apps.googleusercontent.com';
+
+  // Full Drive access is needed so this page can read the entries and photos
+  // that the computer version saves through Google Drive for desktop.
+  // The page itself only ever opens the one diary folder that you choose.
+  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
+
+  // ---------- Folder layout (same as the computer version) ----------
+  // <diary folder>/entries/YYYY-MM-DD.json   one file per day
+  // <diary folder>/images/YYYY-MM-DD_xxxxxx.jpg
+  const ENTRIES_DIR = 'entries';
+  const IMAGES_DIR = 'images';
+  const SAVE_DELAY = 1000;
+  const DRIVE = 'https://www.googleapis.com/drive/v3';
+  const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
+  const FOLDER_MIME = 'application/vnd.google-apps.folder';
+  const MULTIPART_LIMIT = 4.5 * 1024 * 1024;
+
+  const LS_FOLDER = 'phone-diary-folder';
+  const LS_PENDING = 'phone-diary-unsaved';
+  const LS_CACHE = 'phone-diary-cache:';
+  const LS_SIGNED_IN = 'phone-diary-signed-in';
+  const SS_TOKEN = 'phone-diary-token';
+
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    folder: null,        // { id, name } of the diary folder in Drive
+    entriesId: null,
+    imagesId: null,
+    entries: new Map(),  // date -> entry object
+    entryIds: new Map(), // date -> Drive file id of its JSON file
+    imageIds: new Map(), // image file name -> Drive file id
+    current: null,
+    draft: null,
+    dirty: false,
+    saveTimer: null,
+    saving: Promise.resolve(),
+    calMonth: null,
+    urls: new Map(),     // image file name -> object URL
+    lightbox: { list: [], index: 0 },
+    browse: [],          // folder chooser path
+    lastLoad: 0,
+  };
+
+  const auth = { client: null, token: null, exp: 0, onResp: null, onErr: null };
+
+  // ---------- Dates (always local time, never UTC) ----------
+  const pad = (n) => String(n).padStart(2, '0');
+  const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const todayKey = () => toKey(new Date());
+  const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return toKey(d); };
+  const isKey = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+  // ---------- Small storage helpers ----------
+  const store = {
+    get(k, area = localStorage) { try { return JSON.parse(area.getItem(k)); } catch (e) { return null; } },
+    set(k, v, area = localStorage) { try { area.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } },
+    del(k, area = localStorage) { try { area.removeItem(k); } catch (e) { /* ignore */ } },
+  };
+
+  // ---------- Screens ----------
+  const SCREENS = ['screen-setup', 'screen-loading', 'screen-error', 'screen-signin', 'screen-folder', 'screen-app'];
+  function show(id) { for (const s of SCREENS) $(s).hidden = s !== id; }
+  function loading(text) { $('loading-text').textContent = text; show('screen-loading'); }
+
+  let toastTimer = null;
+  function toast(msg, ms = 3200) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+  }
+
+  // ---------- Google sign-in ----------
+  class AuthError extends Error {}
+  class OfflineError extends Error {}
+
+  function waitForGoogle(ms = 15000) {
+    return new Promise((resolve, reject) => {
+      const t0 = Date.now();
+      (function check() {
+        if (window.google && google.accounts && google.accounts.oauth2) return resolve();
+        if (Date.now() - t0 > ms) return reject(new Error('Google sign-in script did not load'));
+        setTimeout(check, 100);
+      })();
+    });
+  }
+
+  function initAuth() {
+    auth.client = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: DRIVE_SCOPE,
+      callback: (resp) => auth.onResp && auth.onResp(resp),
+      error_callback: (err) => auth.onErr && auth.onErr(err),
+    });
+    const saved = store.get(SS_TOKEN, sessionStorage);
+    if (saved && saved.exp > Date.now() + 60000) { auth.token = saved.token; auth.exp = saved.exp; }
+  }
+
+  const hasToken = () => !!auth.token && Date.now() < auth.exp;
+
+  // Must be called from a tap, because Google opens a sign-in window.
+  function requestToken() {
+    return new Promise((resolve, reject) => {
+      auth.onResp = (resp) => {
+        if (resp.error) return reject(resp);
+        if (!google.accounts.oauth2.hasGrantedAllScopes(resp, DRIVE_SCOPE)) return reject({ error: 'scope_missing' });
+        auth.token = resp.access_token;
+        auth.exp = Date.now() + (Number(resp.expires_in) || 3600) * 1000 - 60000;
+        store.set(SS_TOKEN, { token: auth.token, exp: auth.exp }, sessionStorage);
+        store.set(LS_SIGNED_IN, true);
+        resolve();
+      };
+      auth.onErr = (err) => reject(err || { error: 'popup_failed' });
+      auth.client.requestAccessToken({ prompt: '' });
+    });
+  }
+
+  function signInMessage(err) {
+    const code = err && (err.error || err.type);
+    if (code === 'scope_missing') return 'Please allow the diary to see and edit your Google Drive files. Without it, it can\'t open your entries.';
+    if (code === 'popup_closed') return 'The Google window was closed before signing in finished.';
+    if (code === 'popup_failed_to_open') return 'The Google sign-in window was blocked. Please allow pop-ups for this page and try again.';
+    if (code === 'access_denied') return 'Google sign-in was cancelled.';
+    return 'Google sign-in didn\'t finish. Please try again.';
+  }
+
+  // ---------- Talking to Google Drive ----------
+  async function gfetch(url, opts = {}) {
+    if (!hasToken()) throw new AuthError('signed out');
+    const headers = { ...(opts.headers || {}), Authorization: 'Bearer ' + auth.token };
+    let res;
+    try { res = await fetch(url, { ...opts, headers }); }
+    catch (e) { throw new OfflineError('network'); }
+    if (res.status === 401) { auth.token = null; store.del(SS_TOKEN, sessionStorage); throw new AuthError('expired'); }
+    if (!res.ok) {
+      let msg = 'Drive error ' + res.status;
+      try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message; } catch (e) { /* ignore */ }
+      const err = new Error(msg); err.status = res.status; throw err;
+    }
+    return res;
+  }
+
+  const qs = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+  async function listAll(query, fields = 'id,name,mimeType,modifiedTime', orderBy) {
+    const out = [];
+    let pageToken = '';
+    do {
+      const p = new URLSearchParams({ q: query, fields: `nextPageToken,files(${fields})`, pageSize: '1000', spaces: 'drive' });
+      if (orderBy) p.set('orderBy', orderBy);
+      if (pageToken) p.set('pageToken', pageToken);
+      const j = await (await gfetch(`${DRIVE}/files?${p}`)).json();
+      out.push(...(j.files || []));
+      pageToken = j.nextPageToken || '';
+    } while (pageToken);
+    return out;
+  }
+
+  function children(parentId, extra, fields, orderBy) {
+    let query = `'${qs(parentId)}' in parents and trashed = false`;
+    if (extra) query += ' and ' + extra;
+    return listAll(query, fields, orderBy);
+  }
+
+  async function findChild(parentId, name, folder) {
+    const files = await children(parentId,
+      `name = '${qs(name)}' and mimeType ${folder ? '=' : '!='} '${FOLDER_MIME}'`,
+      'id,name,modifiedTime', 'modifiedTime desc');
+    return files[0] || null;
+  }
+
+  async function createFolder(parentId, name) {
+    const res = await gfetch(`${DRIVE}/files?fields=id,name`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ name, mimeType: FOLDER_MIME, parents: [parentId] }),
+    });
+    return res.json();
+  }
+
+  async function ensureFolder(parentId, name) {
+    return (await findChild(parentId, name, true)) || createFolder(parentId, name);
+  }
+
+  async function readFile(id) {
+    return gfetch(`${DRIVE}/files/${encodeURIComponent(id)}?alt=media`);
+  }
+
+  // Creates a file (meta has name + parents) or replaces the contents of fileId.
+  async function uploadFile(meta, blob, mime, fileId) {
+    const fields = 'fields=id,name,modifiedTime';
+    if (blob.size > MULTIPART_LIMIT) {
+      const start = await gfetch(fileId
+        ? `${UPLOAD}/files/${encodeURIComponent(fileId)}?uploadType=resumable&${fields}`
+        : `${UPLOAD}/files?uploadType=resumable&${fields}`, {
+        method: fileId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mime },
+        body: JSON.stringify(meta),
+      });
+      const location = start.headers.get('Location');
+      if (location) {
+        const res = await gfetch(location, { method: 'PUT', headers: { 'Content-Type': mime }, body: blob });
+        return res.json();
+      }
+      // If the browser hides the upload address, fall back to a single upload below.
+    }
+    const boundary = 'diary' + Math.random().toString(36).slice(2);
+    const body = new Blob([
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n`,
+      `--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`,
+      blob,
+      `\r\n--${boundary}--`,
+    ]);
+    const res = await gfetch(fileId
+      ? `${UPLOAD}/files/${encodeURIComponent(fileId)}?uploadType=multipart&${fields}`
+      : `${UPLOAD}/files?uploadType=multipart&${fields}`, {
+      method: fileId ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+      body,
+    });
+    return res.json();
+  }
+
+  // Moves a file to the Drive bin (it can be restored there for 30 days).
+  async function trashFile(id) {
+    try {
+      await gfetch(`${DRIVE}/files/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify({ trashed: true }),
+      });
+    } catch (e) { if (e.status !== 404) throw e; }
+  }
+
+  async function pool(items, n, fn) {
+    let i = 0;
+    const workers = Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (i < items.length) { const item = items[i++]; await fn(item); }
+    });
+    await Promise.all(workers);
+  }
+
+  // Keep the newest file when Drive holds two with the same name.
+  function newestByName(files) {
+    const m = new Map();
+    for (const f of files) {
+      const prev = m.get(f.name);
+      if (!prev || (f.modifiedTime || '') > (prev.modifiedTime || '')) m.set(f.name, f);
+    }
+    return m;
+  }
+
+  // ---------- Start up ----------
+  async function start() {
+    if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.startsWith('PASTE-')) { show('screen-setup'); return; }
+    loading('Connecting to Google…');
+    try { await waitForGoogle(); }
+    catch (e) {
+      $('error-text').textContent = "Couldn't reach Google. Check your internet connection and try again.";
+      show('screen-error');
+      return;
+    }
+    if (!auth.client) initAuth();
+    if (hasToken()) return afterSignIn();
+    showSignIn();
+  }
+
+  function showSignIn(message) {
+    const returning = !!store.get(LS_SIGNED_IN);
+    $('signin-title').textContent = returning ? 'Welcome back' : 'My Diary';
+    $('signin-text').textContent = message || (returning ? 'Tap below to open your diary.' : 'Your entries and photos are kept in your Google Drive.');
+    $('btn-signin').textContent = returning ? 'Open my diary' : 'Sign in with Google';
+    $('signin-hint').hidden = returning && !message;
+    show('screen-signin');
+  }
+
+  async function signIn() {
+    try { await requestToken(); }
+    catch (e) { showSignIn(signInMessage(e)); return; }
+    afterSignIn();
+  }
+
+  async function afterSignIn() {
+    const folder = store.get(LS_FOLDER);
+    if (folder && folder.id) return openFolder(folder);
+    openFolderChooser();
+  }
+
+  // Central handling for anything that goes wrong outside of saving.
+  function handleError(e, where) {
+    console.error(where, e);
+    if (e instanceof AuthError) {
+      if (!$('screen-app').hidden) { showReconnect(); return; }
+      showSignIn('Please sign in to Google again to open your diary.');
+      return;
+    }
+    if (e instanceof OfflineError) { toast('No internet connection right now.'); }
+    else { toast('Something went wrong with Google Drive. Please try again.'); }
+    if ($('screen-app').hidden && $('screen-folder').hidden) {
+      $('error-text').textContent = e instanceof OfflineError
+        ? 'No internet connection. Check it and try again.'
+        : "Couldn't open your diary in Google Drive. Please try again.";
+      show('screen-error');
+    }
+  }
+
+  // ---------- Choosing the diary folder ----------
+  function openFolderChooser() {
+    state.browse = [{ id: 'root', name: 'My Drive' }];
+    $('fp-cancel').hidden = !state.folder;
+    show('screen-folder');
+    renderBrowse();
+  }
+
+  let browseToken = 0;
+  async function renderBrowse() {
+    const my = ++browseToken;
+    const cur = state.browse[state.browse.length - 1];
+    $('fp-path').textContent = state.browse.map((f) => f.name).join(' › ');
+    $('fp-back').disabled = state.browse.length < 2;
+    $('fp-use').disabled = cur.id === 'root';
+    $('fp-use').textContent = cur.id === 'root' ? 'Open a folder first' : `Use “${cur.name}”`;
+    const list = $('fp-list');
+    list.innerHTML = '<div class="fp-empty">Loading…</div>';
+    let folders;
+    try { folders = await children(cur.id, `mimeType = '${FOLDER_MIME}'`, 'id,name', 'name'); }
+    catch (e) { if (my === browseToken) { list.innerHTML = '<div class="fp-empty">Couldn\'t load folders.</div>'; handleError(e, 'browse'); } return; }
+    if (my !== browseToken) return;
+    list.textContent = '';
+    if (!folders.length) {
+      const p = document.createElement('div');
+      p.className = 'fp-empty';
+      p.textContent = 'No folders inside this one.';
+      list.appendChild(p);
+    }
+    for (const f of folders) {
+      const b = document.createElement('button');
+      b.className = 'fp-row';
+      const ic = document.createElement('span'); ic.textContent = '📁';
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = f.name;
+      const ch = document.createElement('span'); ch.className = 'chev'; ch.textContent = '›';
+      b.append(ic, nm, ch);
+      b.addEventListener('click', () => { state.browse.push({ id: f.id, name: f.name }); renderBrowse(); });
+      list.appendChild(b);
+    }
+  }
+
+  async function useBrowsedFolder() {
+    const cur = state.browse[state.browse.length - 1];
+    if (cur.id === 'root') return;
+    try {
+      const kids = await children(cur.id, `mimeType = '${FOLDER_MIME}' and (name = '${ENTRIES_DIR}' or name = '${IMAGES_DIR}')`, 'id,name');
+      if (!kids.length && !confirm(`“${cur.name}” doesn't have a diary in it yet. Start a new diary in this folder?`)) return;
+    } catch (e) { handleError(e, 'check folder'); return; }
+    await saveNow();
+    store.set(LS_FOLDER, { id: cur.id, name: cur.name });
+    openFolder({ id: cur.id, name: cur.name });
+  }
+
+  async function newFolderHere() {
+    const cur = state.browse[state.browse.length - 1];
+    const name = (prompt('Name for the new folder', 'Diary') || '').trim();
+    if (!name) return;
+    try {
+      const f = await createFolder(cur.id, name);
+      state.browse.push({ id: f.id, name: f.name || name });
+      renderBrowse();
+    } catch (e) { handleError(e, 'new folder'); }
+  }
+
+  // ---------- Opening the diary ----------
+  async function openFolder(folder) {
+    loading('Opening your diary…');
+    try {
+      let meta;
+      try {
+        meta = await (await gfetch(`${DRIVE}/files/${encodeURIComponent(folder.id)}?fields=id,name,trashed`)).json();
+      } catch (e) {
+        if (e.status === 404) meta = null; else throw e;
+      }
+      if (!meta || meta.trashed) {
+        store.del(LS_FOLDER);
+        toast("Couldn't find your diary folder. Please choose it again.", 5000);
+        state.folder = null;
+        openFolderChooser();
+        return;
+      }
+      const sameFolder = state.folder && state.folder.id === meta.id;
+      state.folder = { id: meta.id, name: meta.name };
+      store.set(LS_FOLDER, state.folder);
+      state.entriesId = (await ensureFolder(meta.id, ENTRIES_DIR)).id;
+      state.imagesId = (await ensureFolder(meta.id, IMAGES_DIR)).id;
+      if (!sameFolder) {
+        for (const url of state.urls.values()) URL.revokeObjectURL(url);
+        state.urls.clear();
+      }
+      await loadEntries();
+    } catch (e) {
+      handleError(e, 'open folder');
+      return;
+    }
+    $('folder-name').textContent = state.folder.name;
+    $('folder-name').title = state.folder.name;
+    show('screen-app');
+    const k = state.current && isKey(state.current) ? state.current : todayKey();
+    selectDate(k, { force: true });
+    restoreUnsaved();
+  }
+
+  // ---------- Reading entries ----------
+  async function loadEntries() {
+    const files = await children(state.entriesId, `mimeType != '${FOLDER_MIME}'`, 'id,name,modifiedTime');
+    const byName = newestByName(files.filter((f) => f.name.endsWith('.json') && isKey(f.name.slice(0, -5))));
+    const cacheKey = LS_CACHE + state.folder.id;
+    const cache = store.get(cacheKey) || {};
+    const nextCache = {};
+    const map = new Map();
+    const ids = new Map();
+    await pool([...byName.values()], 6, async (f) => {
+      const key = f.name.slice(0, -5);
+      let data;
+      const c = cache[f.id];
+      if (c && c.m === f.modifiedTime) {
+        data = c.d;
+      } else {
+        try { data = JSON.parse(await (await readFile(f.id)).text()); }
+        catch (e) {
+          if (e instanceof AuthError || e instanceof OfflineError) throw e;
+          console.warn('Skipping unreadable entry', f.name, e);
+          return;
+        }
+      }
+      const entry = normalize(data, key);
+      nextCache[f.id] = { m: f.modifiedTime, d: entry };
+      map.set(key, entry);
+      ids.set(key, f.id);
+    });
+    store.set(cacheKey, nextCache);
+
+    const images = await children(state.imagesId, `mimeType != '${FOLDER_MIME}'`, 'id,name,modifiedTime');
+    state.imageIds = new Map([...newestByName(images)].map(([n, f]) => [n, f.id]));
+    state.entries = map;
+    state.entryIds = ids;
+    state.lastLoad = Date.now();
+  }
+
+  function normalize(data, key) {
+    data = data && typeof data === 'object' ? data : {};
+    return {
+      date: key,
+      title: typeof data.title === 'string' ? data.title : '',
+      text: typeof data.text === 'string' ? data.text : '',
+      images: Array.isArray(data.images) ? data.images.filter((x) => typeof x === 'string') : [],
+      created: data.created || new Date().toISOString(),
+      updated: data.updated || data.created || new Date().toISOString(),
+    };
+  }
+
+  const isEmpty = (e) => !e.title.trim() && !e.text.trim() && e.images.length === 0;
+
+  function cacheEntry(fileId, modifiedTime, entry) {
+    const cacheKey = LS_CACHE + state.folder.id;
+    const cache = store.get(cacheKey) || {};
+    for (const [id, c] of Object.entries(cache)) if (c.d && c.d.date === entry.date) delete cache[id];
+    if (fileId) cache[fileId] = { m: modifiedTime, d: entry };
+    store.set(cacheKey, cache);
+  }
+
+  // ---------- Unsaved writing is kept on the phone until it reaches Drive ----------
+  function keepUnsaved() {
+    if (!state.draft || !state.folder) return;
+    store.set(LS_PENDING, { folder: state.folder.id, at: new Date().toISOString(), entry: state.draft });
+  }
+  function clearUnsaved(date) {
+    const p = store.get(LS_PENDING);
+    if (p && p.entry && p.entry.date === date) store.del(LS_PENDING);
+  }
+  function restoreUnsaved() {
+    const p = store.get(LS_PENDING);
+    if (!p || !p.entry || p.folder !== state.folder.id || !isKey(p.entry.date)) return;
+    const saved = state.entries.get(p.entry.date);
+    const entry = normalize(p.entry, p.entry.date);
+    const newerInDrive = saved && saved.updated && saved.updated > p.at;
+    const same = saved && saved.title === entry.title && saved.text === entry.text && saved.images.join() === entry.images.join();
+    if (newerInDrive || same || (!saved && isEmpty(entry))) { store.del(LS_PENDING); return; }
+    selectDate(entry.date, { force: true }).then(() => {
+      state.draft = { ...entry, images: [...entry.images] };
+      $('title').value = entry.title;
+      $('text').value = entry.text;
+      autoGrow();
+      renderPhotos();
+      state.dirty = true;
+      saveNow();
+      toast('Saved writing that hadn\'t reached Drive yet.');
+    });
+  }
+
+  // ---------- Saving ----------
+  async function persist(entry) {
+    let id = state.entryIds.get(entry.date);
+    if (!id) {
+      const found = await findChild(state.entriesId, entry.date + '.json', false);
+      if (found) id = found.id;
+    }
+    if (isEmpty(entry)) {
+      if (id) await trashFile(id);
+      state.entries.delete(entry.date);
+      state.entryIds.delete(entry.date);
+      cacheEntry(null, null, entry);
+      return;
+    }
+    entry.updated = new Date().toISOString();
+    const blob = new Blob([JSON.stringify(entry, null, 2)], { type: 'application/json' });
+    const meta = id ? {} : { name: entry.date + '.json', parents: [state.entriesId], mimeType: 'application/json' };
+    let f;
+    try { f = await uploadFile(meta, blob, 'application/json', id); }
+    catch (e) {
+      if (id && e.status === 404) { // file was removed elsewhere: create it again
+        state.entryIds.delete(entry.date);
+        f = await uploadFile({ name: entry.date + '.json', parents: [state.entriesId], mimeType: 'application/json' }, blob, 'application/json');
+      } else throw e;
+    }
+    state.entryIds.set(entry.date, f.id);
+    state.entries.set(entry.date, entry);
+    cacheEntry(f.id, f.modifiedTime, entry);
+  }
+
+  function saveNow() {
+    clearTimeout(state.saveTimer);
+    state.saveTimer = null;
+    if (!state.dirty || !state.draft) return state.saving;
+    const entry = { ...state.draft, images: [...state.draft.images] };
+    state.dirty = false;
+    setStatus('saving');
+    state.saving = state.saving.then(async () => {
+      try {
+        await persist(entry);
+        if (state.draft && state.draft.date === entry.date) state.draft.updated = entry.updated;
+        if (!state.dirty) {
+          clearUnsaved(entry.date);
+          setStatus(state.entries.has(entry.date) ? 'saved' : 'empty');
+        }
+      } catch (e) {
+        console.error(e);
+        state.dirty = true;
+        if (e instanceof AuthError) { setStatus('waiting'); showReconnect(); }
+        else if (e instanceof OfflineError) setStatus('offline');
+        else setStatus('error');
+      }
+      renderCalendar();
+      renderList();
+      updateDeleteButton();
+    });
+    return state.saving;
+  }
+
+  function scheduleSave() {
+    state.dirty = true;
+    keepUnsaved();
+    setStatus('typing');
+    clearTimeout(state.saveTimer);
+    state.saveTimer = setTimeout(saveNow, SAVE_DELAY);
+  }
+
+  function setStatus(kind, extra) {
+    const el = $('status');
+    el.className = 'status ' + kind;
+    let text = {
+      empty: 'Nothing written yet',
+      typing: 'Writing…',
+      saving: 'Saving…',
+      saved: 'Saved to Google Drive',
+      waiting: 'Not saved yet. Tap Reconnect above.',
+      offline: 'No internet. It will save when you\'re back online.',
+      error: "Couldn't save to Google Drive. It will try again.",
+    }[kind] || '';
+    if (extra) text = extra;
+    if (kind === 'saved' && state.draft && state.draft.updated) {
+      const t = new Date(state.draft.updated);
+      text = `Saved to Google Drive · ${t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    }
+    $('status-text').textContent = text;
+  }
+
+  function showReconnect() { $('reconnect').hidden = false; }
+
+  async function reconnect() {
+    try { await requestToken(); }
+    catch (e) { toast(signInMessage(e), 5000); return; }
+    $('reconnect').hidden = true;
+    if (state.dirty) saveNow();
+    toast('Reconnected to Google Drive');
+  }
+
+  // ---------- Selecting a day ----------
+  async function selectDate(key, opts = {}) {
+    if (!opts.force && key === state.current) return;
+    await saveNow();
+    state.current = key;
+    const existing = state.entries.get(key);
+    state.draft = existing
+      ? { ...existing, images: [...existing.images] }
+      : { date: key, title: '', text: '', images: [], created: new Date().toISOString(), updated: null };
+    state.dirty = false;
+
+    const d = fromKey(key);
+    $('date-line').textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    const diff = Math.round((fromKey(todayKey()) - d) / 86400000);
+    const rel = diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : diff === -1 ? 'Tomorrow' : '';
+    $('date-sub').textContent = [d.getFullYear(), rel].filter(Boolean).join(' · ');
+    $('title').value = state.draft.title;
+    $('text').value = state.draft.text;
+    $('jump-date').value = key;
+    autoGrow();
+    setStatus(existing ? 'saved' : 'empty');
+    updateDeleteButton();
+
+    state.calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+    renderCalendar();
+    renderList();
+    renderPhotos();
+    if (!opts.keepScroll) {
+      window.scrollTo(0, 0);
+      const main = document.querySelector('main');
+      if (main) main.scrollTop = 0;
+    }
+  }
+
+  function updateDeleteButton() {
+    $('btn-delete').hidden = !(state.draft && state.entries.has(state.draft.date));
+  }
+
+  function autoGrow() {
+    const t = $('text');
+    t.style.height = 'auto';
+    t.style.height = Math.max(200, t.scrollHeight) + 'px';
+  }
+
+  // ---------- Calendar ----------
+  function renderCalendar() {
+    if (!state.calMonth) return;
+    const grid = $('cal-grid');
+    grid.textContent = '';
+    const first = state.calMonth;
+    $('cal-month').textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+    const base = new Date(2023, 0, 1); // a Sunday
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(base); d.setDate(base.getDate() + i);
+      const el = document.createElement('div');
+      el.className = 'dow';
+      el.textContent = d.toLocaleDateString(undefined, { weekday: 'narrow' });
+      grid.appendChild(el);
+    }
+    const start = new Date(first); start.setDate(1 - first.getDay());
+    const today = todayKey();
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const k = toKey(d);
+      const b = document.createElement('button');
+      b.className = 'day';
+      if (d.getMonth() !== first.getMonth()) b.classList.add('other');
+      if (k === today) b.classList.add('today');
+      if (state.entries.has(k)) b.classList.add('has');
+      if (k === state.current) b.classList.add('selected');
+      b.textContent = d.getDate();
+      b.setAttribute('aria-label', d.toLocaleDateString(undefined, { dateStyle: 'full' }) + (state.entries.has(k) ? ', has an entry' : ''));
+      b.addEventListener('click', () => { closeList(); selectDate(k); });
+      grid.appendChild(b);
+      if (i % 7 === 6) {
+        const next = new Date(d); next.setDate(d.getDate() + 1);
+        if (next.getMonth() !== first.getMonth() && d >= first) break;
+      }
+    }
+  }
+
+  function shiftMonth(n) {
+    state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() + n, 1);
+    renderCalendar();
+  }
+
+  // ---------- Entry list ----------
+  function renderList() {
+    const list = $('entry-list');
+    list.textContent = '';
+    const q = $('search').value.trim().toLowerCase();
+    const keys = [...state.entries.keys()].sort().reverse();
+    $('entry-count').textContent = keys.length ? String(keys.length) : '';
+    let shown = 0;
+    for (const k of keys) {
+      const e = state.entries.get(k);
+      if (q && !(e.title + ' ' + e.text).toLowerCase().includes(q)) continue;
+      shown++;
+      const b = document.createElement('button');
+      b.className = 'entry-item' + (k === state.current ? ' active' : '');
+      const d = document.createElement('div'); d.className = 'd';
+      const ds = document.createElement('span');
+      ds.textContent = fromKey(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      const ps = document.createElement('span');
+      ps.textContent = e.images.length ? `${e.images.length} photo${e.images.length > 1 ? 's' : ''}` : '';
+      d.append(ds, ps);
+      const t = document.createElement('div'); t.className = 't';
+      t.textContent = e.title.trim() || firstLine(e.text) || 'Photos';
+      const s = document.createElement('div'); s.className = 's';
+      s.textContent = e.title.trim() ? firstLine(e.text) : restAfterFirstLine(e.text);
+      b.append(d, t, s);
+      b.addEventListener('click', () => { closeList(); selectDate(k); });
+      list.appendChild(b);
+    }
+    if (!shown) {
+      const p = document.createElement('div');
+      p.className = 'empty-list';
+      p.textContent = q ? 'No entries match your search.' : 'No entries yet. Start writing today!';
+      list.appendChild(p);
+    }
+  }
+  const firstLine = (t) => (t.trim().split('\n')[0] || '').slice(0, 120);
+  const restAfterFirstLine = (t) => t.trim().split('\n').slice(1).join(' ').slice(0, 120);
+
+  const openList = () => { $('screen-app').classList.add('list-open'); };
+  const closeList = () => { $('screen-app').classList.remove('list-open'); };
+
+  // ---------- Photos ----------
+  async function imageUrl(name) {
+    if (state.urls.has(name)) return state.urls.get(name);
+    let id = state.imageIds.get(name);
+    if (!id) {
+      const f = await findChild(state.imagesId, name, false);
+      if (!f) throw new Error('not found');
+      id = f.id;
+      state.imageIds.set(name, id);
+    }
+    const blob = await (await readFile(id)).blob();
+    const url = URL.createObjectURL(blob);
+    state.urls.set(name, url);
+    return url;
+  }
+
+  function renderPhotos() {
+    const box = $('photos');
+    box.textContent = '';
+    const date = state.draft.date;
+    state.draft.images.forEach((name, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'photo';
+      wrap.tabIndex = 0;
+      wrap.setAttribute('role', 'button');
+      wrap.setAttribute('aria-label', 'Open photo ' + (i + 1));
+      const img = document.createElement('img');
+      img.alt = '';
+      img.hidden = true;
+      const wait = document.createElement('div');
+      wait.className = 'loading';
+      wait.textContent = 'Loading…';
+      const broken = document.createElement('div');
+      broken.className = 'broken';
+      broken.hidden = true;
+      wrap.append(img, wait, broken);
+      const fail = (msg) => { img.hidden = true; wait.hidden = true; broken.hidden = false; broken.textContent = msg; };
+      imageUrl(name).then((url) => {
+        if (state.draft.date !== date) return;
+        img.src = url;
+        img.hidden = false;
+        wait.hidden = true;
+      }).catch((e) => {
+        if (e instanceof AuthError) { showReconnect(); fail('Reconnect to see this photo'); }
+        else fail('Photo not found yet: ' + name);
+      });
+      img.addEventListener('error', () => {
+        fail(/\.hei[cf]$/i.test(name)
+          ? "This phone can't show HEIC photos, but the file is saved: " + name
+          : "Can't show this photo: " + name);
+      });
+      const rm = document.createElement('button');
+      rm.className = 'remove';
+      rm.title = 'Remove photo';
+      rm.setAttribute('aria-label', 'Remove photo ' + (i + 1));
+      rm.textContent = '×';
+      rm.addEventListener('click', (ev) => { ev.stopPropagation(); removePhoto(name); });
+      wrap.appendChild(rm);
+      wrap.addEventListener('click', () => openLightbox(i));
+      wrap.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openLightbox(i); } });
+      box.appendChild(wrap);
+    });
+  }
+
+  function extFor(file) {
+    const m = /\.([a-z0-9]{1,5})$/i.exec(file.name || '');
+    if (m) return m[1].toLowerCase();
+    const byType = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'image/avif': 'avif', 'image/bmp': 'bmp' };
+    return byType[file.type] || 'jpg';
+  }
+  const mimeFor = (ext) => ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', avif: 'image/avif', bmp: 'image/bmp' }[ext] || 'application/octet-stream');
+  const isImage = (f) => (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp)$/i.test(f.name || '');
+
+  function uniqueName(date, ext) {
+    for (let tries = 0; tries < 50; tries++) {
+      const rnd = Math.random().toString(36).slice(2, 8).padEnd(6, '0');
+      const name = `${date}_${rnd}.${ext}`;
+      if (!state.imageIds.has(name)) return name;
+    }
+    return `${date}_${Date.now()}.${ext}`;
+  }
+
+  async function addPhotos(files) {
+    const list = [...files].filter(isImage);
+    if (!list.length) { if (files.length) toast('Only photos can be added.'); return; }
+    const date = state.draft.date;
+    let added = 0;
+    let needReconnect = false;
+    for (let i = 0; i < list.length; i++) {
+      const file = list[i];
+      setStatus('saving', list.length > 1 ? `Uploading photo ${i + 1} of ${list.length}…` : 'Uploading photo…');
+      try {
+        const ext = extFor(file);
+        const name = uniqueName(date, ext);
+        const mime = file.type || mimeFor(ext);
+        const f = await uploadFile({ name, parents: [state.imagesId], mimeType: mime }, file, mime);
+        state.imageIds.set(name, f.id);
+        if (state.draft.date !== date) continue;
+        state.draft.images.push(name);
+        state.urls.set(name, URL.createObjectURL(file));
+        added++;
+      } catch (e) {
+        console.error(e);
+        if (e instanceof AuthError) { needReconnect = true; break; }
+        toast(e instanceof OfflineError ? 'No internet, so the photo wasn\'t added.' : "A photo couldn't be uploaded to Google Drive.");
+      }
+    }
+    if (needReconnect) { showReconnect(); toast('Reconnect to Google, then add the photo again.', 5000); }
+    if (added) {
+      renderPhotos();
+      state.dirty = true;
+      keepUnsaved();
+      await saveNow();
+      toast(added === 1 ? 'Photo added' : `${added} photos added`);
+    } else if (!state.dirty) {
+      setStatus(state.entries.has(date) ? 'saved' : 'empty');
+    }
+  }
+
+  async function removePhoto(name) {
+    if (!confirm('Remove this photo? It will be moved to the Google Drive bin.')) return;
+    state.draft.images = state.draft.images.filter((n) => n !== name);
+    renderPhotos();
+    state.dirty = true;
+    keepUnsaved();
+    await saveNow();
+    const id = state.imageIds.get(name);
+    if (id) {
+      try { await trashFile(id); state.imageIds.delete(name); } catch (e) { console.error(e); }
+    }
+    const url = state.urls.get(name);
+    if (url) { URL.revokeObjectURL(url); state.urls.delete(name); }
+  }
+
+  async function deleteEntry() {
+    const date = state.draft.date;
+    const label = fromKey(date).toLocaleDateString(undefined, { dateStyle: 'long' });
+    if (!confirm(`Delete the whole entry for ${label}, including its photos? They'll go to the Google Drive bin.`)) return;
+    clearTimeout(state.saveTimer);
+    state.dirty = false;
+    await state.saving;
+    const images = [...new Set([...(state.entries.get(date)?.images || []), ...state.draft.images])];
+    try {
+      const id = state.entryIds.get(date) || (await findChild(state.entriesId, date + '.json', false))?.id;
+      if (id) await trashFile(id);
+      for (const n of images) {
+        const imgId = state.imageIds.get(n);
+        if (imgId) { await trashFile(imgId); state.imageIds.delete(n); }
+      }
+    } catch (e) {
+      console.error(e);
+      if (e instanceof AuthError) { showReconnect(); toast('Reconnect to Google, then delete again.'); return; }
+      toast("Something couldn't be deleted. Please try again.");
+      return;
+    }
+    state.entries.delete(date);
+    state.entryIds.delete(date);
+    cacheEntry(null, null, { date });
+    clearUnsaved(date);
+    selectDate(date, { force: true, keepScroll: true });
+    toast('Entry deleted');
+  }
+
+  // ---------- Reload ----------
+  async function refresh(quiet) {
+    if (!hasToken()) { if (!quiet) showReconnect(); return; }
+    await saveNow();
+    if (state.dirty) return;
+    try { await loadEntries(); }
+    catch (e) { if (!quiet) handleError(e, 'refresh'); return; }
+    if (state.dirty) return; // she started typing while it loaded
+    selectDate(state.current, { force: true, keepScroll: true });
+    if (!quiet) toast('Diary reloaded from Google Drive');
+  }
+
+  // ---------- Lightbox ----------
+  async function openLightbox(i) {
+    state.lightbox = { list: [...state.draft.images], index: i };
+    $('lightbox').hidden = false;
+    await showLightboxImage();
+  }
+  async function showLightboxImage() {
+    const { list, index } = state.lightbox;
+    const name = list[index];
+    $('lb-count').textContent = list.length > 1 ? `${index + 1} of ${list.length}` : '';
+    $('lb-prev').hidden = $('lb-next').hidden = list.length < 2;
+    try { $('lb-img').src = await imageUrl(name); } catch (e) { $('lb-img').removeAttribute('src'); }
+  }
+  function stepLightbox(n) {
+    const lb = state.lightbox;
+    if (lb.list.length < 2) return;
+    lb.index = (lb.index + n + lb.list.length) % lb.list.length;
+    showLightboxImage();
+  }
+  const closeLightbox = () => { $('lightbox').hidden = true; };
+
+  // ---------- Wire up ----------
+  $('btn-signin').addEventListener('click', signIn);
+  $('btn-retry').addEventListener('click', () => { state.folder && hasToken() ? openFolder(state.folder) : start(); });
+  $('btn-reconnect').addEventListener('click', reconnect);
+
+  $('fp-back').addEventListener('click', () => { if (state.browse.length > 1) { state.browse.pop(); renderBrowse(); } });
+  $('fp-use').addEventListener('click', useBrowsedFolder);
+  $('fp-new').addEventListener('click', newFolderHere);
+  $('fp-cancel').addEventListener('click', () => { if (state.folder) show('screen-app'); });
+  $('btn-change').addEventListener('click', async () => {
+    await saveNow();
+    if (!hasToken()) { showReconnect(); closeList(); return; }
+    closeList();
+    openFolderChooser();
+  });
+
+  $('btn-open-list').addEventListener('click', openList);
+  $('btn-close-list').addEventListener('click', closeList);
+  $('btn-refresh').addEventListener('click', () => refresh(false));
+  $('btn-refresh2').addEventListener('click', () => refresh(false));
+
+  $('title').addEventListener('input', (e) => { state.draft.title = e.target.value; scheduleSave(); });
+  $('text').addEventListener('input', (e) => { state.draft.text = e.target.value; autoGrow(); scheduleSave(); });
+  $('title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('text').focus(); } });
+
+  $('cal-prev').addEventListener('click', () => shiftMonth(-1));
+  $('cal-next').addEventListener('click', () => shiftMonth(1));
+  $('btn-today').addEventListener('click', () => { closeList(); selectDate(todayKey()); });
+  $('jump-date').addEventListener('change', (e) => { if (isKey(e.target.value)) { closeList(); selectDate(e.target.value); } });
+  $('day-prev').addEventListener('click', () => selectDate(addDays(state.current, -1)));
+  $('day-next').addEventListener('click', () => selectDate(addDays(state.current, 1)));
+  $('search').addEventListener('input', renderList);
+
+  $('btn-add-photo').addEventListener('click', () => {
+    if (!hasToken()) { showReconnect(); toast('Reconnect to Google first, then add photos.'); return; }
+    $('file-input').click();
+  });
+  $('file-input').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    await addPhotos(files);
+  });
+  $('btn-delete').addEventListener('click', deleteEntry);
+
+  document.addEventListener('paste', (e) => {
+    if ($('screen-app').hidden || !e.clipboardData) return;
+    const files = [...e.clipboardData.files].filter(isImage);
+    if (files.length) { e.preventDefault(); addPhotos(files); }
+  });
+
+  $('lb-close').addEventListener('click', closeLightbox);
+  $('lb-prev').addEventListener('click', () => stepLightbox(-1));
+  $('lb-next').addEventListener('click', () => stepLightbox(1));
+  $('lightbox').addEventListener('click', (e) => { if (e.target === $('lightbox')) closeLightbox(); });
+  let touchX = null;
+  $('lightbox').addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  $('lightbox').addEventListener('touchend', (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(dx) > 50) stepLightbox(dx < 0 ? 1 : -1);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!$('lightbox').hidden) {
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') stepLightbox(-1);
+      else if (e.key === 'ArrowRight') stepLightbox(1);
+      return;
+    }
+    if (e.key === 'Escape') closeList();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (!$('screen-app').hidden) { state.dirty = true; saveNow(); }
+    }
+  });
+
+  // Save when the phone switches away, and pick up computer changes when coming back.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (state.dirty) saveNow(); return; }
+    if (!$('screen-app').hidden && !state.dirty && Date.now() - state.lastLoad > 60000) refresh(true);
+  });
+  window.addEventListener('pagehide', () => { if (state.dirty) { keepUnsaved(); saveNow(); } });
+  window.addEventListener('online', () => { if (state.dirty && hasToken()) saveNow(); });
+  window.addEventListener('beforeunload', (e) => {
+    if (state.dirty) { keepUnsaved(); saveNow(); e.preventDefault(); e.returnValue = ''; }
+  });
+  // Retry a failed save every 20 seconds.
+  setInterval(() => {
+    if (state.dirty && !state.saveTimer && hasToken() && !$('screen-app').hidden) saveNow();
+  }, 20000);
+
+  // Exposed only so the page can be tested automatically.
+  window.__diary = { state, auth, saveNow, selectDate, addPhotos, deleteEntry, loadEntries, refresh, toKey, start };
+
+  start();
+})();
+</script>
+</body>
+</html>
