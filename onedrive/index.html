@@ -485,10 +485,11 @@
   //  SETUP: paste the Application (client) ID from your Microsoft app
   //  registration between the quotes below. (The setup guide explains how.)
   // =====================================================================
-  const MS_CLIENT_ID = 'PASTE-YOUR-APPLICATION-CLIENT-ID-HERE';
+  const MS_CLIENT_ID = 'b64fbd28-3651-4b0d-bab9-efc876837bf9';
 
-  // "common" lets personal Microsoft accounts (and work or school accounts) sign in.
-  const MS_LOGIN = 'https://login.microsoftonline.com/common/oauth2/v2.0';
+  // "consumers" = personal Microsoft accounts only, matching the app registration.
+  // (If the app is ever set to also allow work or school accounts, change it to "common".)
+  const MS_LOGIN = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
   // Files.ReadWrite: see and edit your own OneDrive files. offline_access: stay signed in for a while.
   const SCOPES = 'openid profile offline_access Files.ReadWrite';
   const GRAPH = 'https://graph.microsoft.com/v1.0/me/drive';
